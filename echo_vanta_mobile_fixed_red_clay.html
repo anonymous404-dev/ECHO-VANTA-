@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ECHO VANTA — Blackveil Prototype</title>
+<style>
+:root{--cyan:#9de8e7;--red:#ef2438;--glass:rgba(8,7,9,.82)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030709;color:#d8e5e2;font-family:Inter,Segoe UI,Arial,sans-serif}
+canvas{display:block}#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 8px #000}
+.top{position:absolute;top:22px;left:24px;right:24px;display:flex;justify-content:space-between;align-items:flex-start}
+.brand{font-size:12px;letter-spacing:.34em;color:#9de8e7;font-weight:700}.sub{font-size:10px;letter-spacing:.18em;color:#9aa8a7;margin-top:7px}
+.status{border:1px solid #9de8e733;background:var(--glass);padding:11px 14px;min-width:180px;font-size:10px;letter-spacing:.13em;color:#b5c6c4}
+.status strong{color:#dcebe8;font-weight:600}.meter{height:3px;background:#283536;margin-top:9px}.meter i{display:block;height:100%;width:100%;background:#9de8e7;transition:width .2s}
+.bottom{position:absolute;left:24px;bottom:24px;font-size:10px;letter-spacing:.12em;color:#aab9b6;line-height:1.8}
+#prompt{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);font-size:11px;letter-spacing:.2em;color:#d9f2ee;background:#071012b8;padding:10px 16px;border:1px solid #b5e9e522;opacity:0}
+#reticle{position:absolute;left:50%;top:50%;width:4px;height:4px;border-radius:50%;background:#d8eeee;box-shadow:0 0 9px #a4eeee;transform:translate(-50%,-50%)}
+#noise{position:absolute;right:24px;bottom:24px;text-align:right;font-size:10px;letter-spacing:.14em;color:#a4c5c1}
+#noiseBar{width:150px;height:3px;background:#1b2a2a;margin-top:8px;margin-left:auto}#noiseBar i{display:block;height:100%;width:0;background:#e5c17a;transition:width .15s}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,rgba(1,5,7,.9),rgba(1,5,7,.55)),radial-gradient(ellipse at center,#18262877,transparent 65%);z-index:4}
+.panel{max-width:650px;padding:34px;margin:20px;border:1px solid #ef243833;background:linear-gradient(145deg,#171316ed,#07090bdc 70%);border-radius:24px;box-shadow:0 20px 90px #000,0 0 42px #8b0c1a18,inset 0 1px 0 #ffffff0b;backdrop-filter:blur(16px)}
+.eyebrow{font-size:10px;letter-spacing:.35em;color:#9de8e7}.title{font-size:clamp(38px,8vw,76px);font-weight:300;letter-spacing:.12em;line-height:1;margin:18px 0}.title b{font-weight:800;color:#f1e6e7;text-shadow:0 0 20px #e71f3a44}.eyebrow{color:#ff6475}.desc{max-width:510px;color:#aab9b6;font-size:13px;line-height:1.8}.btn{pointer-events:auto;border:1px solid #ff344b;background:linear-gradient(135deg,#e51e36,#76101d);color:#fff4f5;padding:14px 25px;font-size:11px;font-weight:800;letter-spacing:.2em;margin-top:22px;cursor:pointer;border-radius:12px;box-shadow:0 0 24px #df183522,inset 0 1px 0 #ffffff22;transition:transform .18s,filter .18s}.btn:active{transform:scale(.97);filter:brightness(1.2}.hint{font-size:10px;color:#71817f;line-height:1.7;margin-top:20px;letter-spacing:.08em}
+#message{position:absolute;top:25%;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:.3em;color:#e5d5b2;opacity:0;transition:opacity .3s}
+#mobile{display:none;position:fixed;bottom:35px;left:25px;right:25px;justify-content:space-between;pointer-events:auto;z-index:3}
+.pad{width:110px;height:110px;border:1px solid #d0efef55;border-radius:50%;background:#06101277;touch-action:none;position:relative}
+.knob{position:absolute;width:40px;height:40px;border-radius:50%;background:#a8e4df88;left:35px;top:35px}
+.mbtn{width:64px;height:64px;border:1px solid #d0efef55;border-radius:50%;background:#06101299;color:#d8e5e2;font-size:10px;letter-spacing:.1em;align-self:center}
+@media(max-width:700px){.top{top:10px;left:10px;right:10px}.bottom{left:10px;bottom:10px}.status{min-width:135px;padding:7px;font-size:9px}.brand{font-size:10px}#noise{right:10px;bottom:10px}#mobile{display:flex}.hint{max-width:290px}.panel{padding:24px}.desc{font-size:12px}}\n@media(max-width:700px) and (orientation:portrait){.title{font-size:44px}.panel{margin:12px;padding:22px}.desc{line-height:1.6}.hint{font-size:9px}}
+</style>
+</head>
+<body>
+<div id="start"><canvas id="bloodCanvas" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.52"></canvas><div class="panel">
+<div class="eyebrow">BLACKVEIL INCIDENT // BLOOD MOON BUILD 02</div>
+<div class="title">ECHO <b>VANTA</b></div>
+<div class="eyebrow">THE FOREST HEARS EVERYTHING.</div>
+<p class="desc">1997 — An unknown event inside Blackveil Forest led a research team to investigate sound, mutation, and disappearances. Weeks later, every transmission stopped. The forest was sealed. Years afterward, you enter searching for a missing person tied to the abandoned facility. The entrance closes behind you. Your radio whispers through dead static. The trees are listening.</p>
+<button class="btn" id="begin">ENTER BLACKVEIL</button>
+<div class="hint">DESKTOP: WASD · MOUSE LOOK · SHIFT RUN · SPACE JUMP · E INTERACT · LEFT CLICK TAIL STRIKE<br>MOBILE: LEFT JOYSTICK MOVE · RUN · PULSE · DRAG SCREEN TO LOOK<br>Sound attracts the Echo. Find the abandoned field station. Stay quiet.</div>
+</div></div>
+<div id="hud">
+<div class="top"><div><div class="brand">ECHO VANTA</div><div class="sub">BLACKVEIL // FIELD SURVIVAL</div></div>
+<div class="status"><strong id="objective">OBJECTIVE: FIND THE FIELD STATION</strong><div class="meter"><i id="health"></i></div><div style="margin-top:7px;color:#778d89">VITALS <span id="hp">100</span>% · CORE <span id="cores">0</span></div></div></div>
+<div id="reticle"></div><div id="prompt">[ E ] INTERACT</div><div id="message"></div>
+<div class="bottom">FIELD LOG 01 — BLACKVEIL WOODS<br><span id="zone">SIGNAL LOST · UNKNOWN TERRITORY</span><br>WASD / TOUCH MOVE · SHIFT RUN · SPACE JUMP</div>
+<div id="noise">SOUND SIGNATURE<div id="noiseBar"><i></i></div><span id="noiseText">QUIET</span></div>
+</div>
+<div id="journal" style="position:fixed;right:12px;top:95px;z-index:3;pointer-events:auto"><button class="mbtn" id="storyBtn" style="width:auto;height:auto;padding:10px 13px;border-radius:3px">FIELD STORY</button></div><div id="storyPanel" style="display:none;position:fixed;z-index:5;inset:8%;overflow:auto;background:#03090bf2;border:1px solid #9de8e744;padding:22px;pointer-events:auto;font-size:12px;line-height:1.8;color:#aab9b6"><button id="closeStory" class="btn" style="float:right;margin:0">CLOSE</button><div class="eyebrow">ECHO VANTA // STORY ARCHIVE</div><h2 style="color:#d8e5e2;letter-spacing:.15em">BLACKVEIL: THE FOREST HEART</h2><p><b>1997 — THE INCIDENT.</b> A research organization investigates strange sound waves, biological mutations and disappearances in Blackveil. After several weeks, communications cease. The forest is sealed.</p><p><b>YEARS LATER — THE SEARCH.</b> A lone survivor enters to find a missing person connected to the abandoned facility. The entrance shuts behind them. Radio transmissions continue, although nobody should be transmitting.</p><p><b>THE ECHOES.</b> Pale, elongated predators sense footsteps, running, broken objects, metal doors and gunfire. Their sensory tails trail behind them. They investigate quietly, then sprint through the mist. Their corrosive attack is preceded by a warning. A successful tail strike can stun one long enough to escape.</p><p><b>THE FOREST.</b> Blackveil Woods leads into the Sunken Forest, Deadwood, Red Mist and the Root Kingdom. The forest changes with time, weather and the player's habits. Echo cores can be forged into supernatural armor: Phantom Step, Void Sight, Shadow Dash, Echo Pulse, Silent Hunter and Night Veil.</p><p><b>THE SECRET.</b> Echoes are connected to an ancient intelligence beneath Blackveil. Their screams travel through a living network. They are not merely hunting humans—they are guarding the source of the forest's mutations.</p><p><b>THE FINAL CHOICE.</b> Destroy the Heart and let Blackveil die; become the Heart and remain bound to the forest; or seal Blackveil again, leaving its mystery alive beyond the fog.</p><p style="color:#9de8e7">The full narrative is documented here. The playable prototype currently demonstrates only the opening forest / field-station slice.</p></div><div id="mobile"><div class="pad" id="pad"><div class="knob" id="knob"></div></div><button class="mbtn" id="run">RUN</button><button class="mbtn" id="pulse">PULSE</button></div>
+<script>
+(()=>{const c=document.getElementById('bloodCanvas'),x=c.getContext('2d');let w,h,drops=[];function resize(){w=c.width=innerWidth;h=c.height=innerHeight;drops=Array.from({length:Math.min(70,Math.floor(w/12))},()=>({x:Math.random()*w,y:Math.random()*h,len:8+Math.random()*50,v:.1+Math.random()*.45,a:.08+Math.random()*.2,r:1+Math.random()*2}))}function draw(){x.clearRect(0,0,w,h);for(const d of drops){x.strokeStyle='rgba(142,8,26,'+d.a+')';x.lineWidth=d.r;x.beginPath();x.moveTo(d.x,d.y);x.lineTo(d.x,d.y+d.len);x.stroke();x.fillStyle='rgba(170,10,30,'+d.a+')';x.beginPath();x.arc(d.x,d.y+d.len, d.r*1.4,0,Math.PI*2);x.fill();d.y+=d.v;if(d.y>h+60){d.y=-d.len;d.x=Math.random()*w}}requestAnimationFrame(draw)}resize();addEventListener('resize',resize);draw()})();
+</script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x050a0c);scene.fog=new THREE.FogExp2(0x071012,.022);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,260);camera.position.set(0,1.7,0);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<800?1.0:1.25));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.appendChild(renderer.domElement);
+const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+const gtao=new GTAOPass(scene,camera,innerWidth,innerHeight);gtao.output=0;gtao.update=function(){};composer.addPass(gtao);
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.32,.55,.82);composer.addPass(bloom);
+const hemi=new THREE.HemisphereLight(0x91b8b8,0x101513,1.0);scene.add(hemi);
+const moon=new THREE.DirectionalLight(0x91c1c5,1.4);moon.position.set(-30,50,-20);moon.castShadow=true;moon.shadow.mapSize.set(768,768);moon.shadow.camera.left=-55;moon.shadow.camera.right=55;moon.shadow.camera.top=55;moon.shadow.camera.bottom=-55;moon.shadow.bias=-.0004;scene.add(moon);
+const groundMat=new THREE.MeshStandardMaterial({color:0x17231d,roughness:1});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(240,240,100,100),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+// Procedural ground detail texture
+const texCanvas=document.createElement('canvas');texCanvas.width=256;texCanvas.height=256;const ctx=texCanvas.getContext('2d');ctx.fillStyle='#26352a';ctx.fillRect(0,0,256,256);
+for(let i=0;i<2200;i++){ctx.fillStyle=Math.random()>.5?'#18251c':'#3b4633';ctx.globalAlpha=Math.random()*.55;ctx.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*3,1+Math.random()*3)}ctx.globalAlpha=1;
+const groundTex=new THREE.CanvasTexture(texCanvas);groundTex.wrapS=groundTex.wrapT=THREE.RepeatWrapping;groundTex.repeat.set(18,18);ground.material.map=groundTex;ground.material.color.set(0xffffff);
+// Tree generation: branched fractal silhouette, alpha-masked leaf clusters
+const barkNoise=document.createElement('canvas');barkNoise.width=128;barkNoise.height=128;const bn=barkNoise.getContext('2d');bn.fillStyle='#777';bn.fillRect(0,0,128,128);for(let i=0;i<1800;i++){bn.fillStyle=Math.random()>.5?'#aaa':'#444';bn.globalAlpha=.22;bn.fillRect(Math.random()*128,Math.random()*128,1+Math.random()*4,1+Math.random()*8)}bn.globalAlpha=1;const barkTex=new THREE.CanvasTexture(barkNoise);barkTex.wrapS=barkTex.wrapT=THREE.RepeatWrapping;barkTex.repeat.set(2,3);const bark=new THREE.MeshStandardMaterial({color:0x241f1b,roughnessMap:barkTex,bumpMap:barkTex,bumpScale:.12,roughness:1});
+const leafCanvas=document.createElement('canvas');leafCanvas.width=64;leafCanvas.height=64;const lc=leafCanvas.getContext('2d');lc.clearRect(0,0,64,64);
+for(let i=0;i<85;i++){lc.fillStyle=['#263b2c','#1a3026','#40513a'][i%3];lc.globalAlpha=.4+Math.random()*.5;lc.beginPath();lc.ellipse(32+Math.random()*26-13,32+Math.random()*26-13,3+Math.random()*7,2+Math.random()*5,Math.random()*3,0,Math.PI*2);lc.fill()}lc.globalAlpha=1;
+const leafTex=new THREE.CanvasTexture(leafCanvas);const leafMat=new THREE.MeshStandardMaterial({map:leafTex,alphaTest:.22,transparent:true,side:THREE.DoubleSide,roughness:1});
+function branch(pos,dir,len,r,depth,parent){let end=pos.clone().add(dir.clone().multiplyScalar(len));let mid=pos.clone().add(end).multiplyScalar(.5);let mesh=new THREE.Mesh(new THREE.CylinderGeometry(r*.62,r,len,5),bark);mesh.position.copy(mid);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().normalize());mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
+if(depth<=0){let cl=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),leafMat);cl.position.copy(end);cl.scale.set(len*.72,len*.55,len*.68);cl.rotation.set(Math.random(),Math.random(),Math.random());parent.add(cl);return}
+for(let i=0;i<3;i++){let d=dir.clone().multiplyScalar(.72).add(new THREE.Vector3((Math.random()-.5)*1.5,.25+Math.random()*.8,(Math.random()-.5)*1.5)).normalize();branch(end,d,len*(.62+Math.random()*.12),r*.68,depth-1,parent)}}
+function makeTree(x,z,s=1){let g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);branch(new THREE.Vector3(0,0,0),new THREE.Vector3(0,1,0),5.8,.42,3,g);scene.add(g);return g}
+const trees=[];for(let i=0;i<105;i++){let a=Math.random()*Math.PI*2,d=12+Math.random()*100,x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.hypot(x,z)<13)continue;trees.push(makeTree(x,z,.65+Math.random()*1.25))}
+const rocks=new THREE.Group();for(let i=0;i<95;i++){let m=new THREE.Mesh(new THREE.DodecahedronGeometry(.4+Math.random()*1.2,0),new THREE.MeshStandardMaterial({color:0x202724,roughness:1}));m.position.set((Math.random()-.5)*190,.2,(Math.random()-.5)*190);m.rotation.set(Math.random(),Math.random(),Math.random());m.scale.y=.5;m.castShadow=true;rocks.add(m)}scene.add(rocks);
+// Mist ribbons / drifting spores
+const sporeGeo=new THREE.BufferGeometry(),sporeCount=380,sporePos=new Float32Array(sporeCount*3),sporeVel=[];
+for(let i=0;i<sporeCount;i++){sporePos[i*3]=(Math.random()-.5)*100;sporePos[i*3+1]=Math.random()*9;sporePos[i*3+2]=(Math.random()-.5)*100;sporeVel.push((Math.random()-.5)*.035)}
+sporeGeo.setAttribute('position',new THREE.BufferAttribute(sporePos,3));const sporeMat=new THREE.PointsMaterial({color:0x9dbab0,size:.055,transparent:true,opacity:.42,depthWrite:false});const spores=new THREE.Points(sporeGeo,sporeMat);scene.add(spores);
+function makeGlow(x,y,z,color=0x83d6d2){let m=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),new THREE.MeshBasicMaterial({color}));m.position.set(x,y,z);scene.add(m);let l=new THREE.PointLight(color,2,8);l.position.copy(m.position);scene.add(l);return m}
+const station=new THREE.Group();station.position.set(12,0,-28);scene.add(station);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(7,4.5,6),new THREE.MeshStandardMaterial({color:0x171c1a,roughness:.9}));cabin.position.y=2.25;cabin.castShadow=true;cabin.receiveShadow=true;station.add(cabin);
+const roof=new THREE.Mesh(new THREE.ConeGeometry(5.2,2.5,4),bark);roof.position.y=5.6;roof.rotation.y=Math.PI/4;station.add(roof);
+const door=new THREE.Mesh(new THREE.BoxGeometry(1.4,2.7,.15),new THREE.MeshStandardMaterial({color:0x070b0b}));door.position.set(0,1.35,3.05);station.add(door);
+makeGlow(12,2,-23,0x7cb8b6);
+// Echo enemy: pale elongated hunter + sensory tail, simple animated stalking AI
+const echo=new THREE.Group();echo.position.set(-24,0,-38);scene.add(echo);
+const skin=new THREE.MeshStandardMaterial({color:0xc4d1cb,roughness:.42,transparent:true,opacity:.82,emissive:0x182322});
+function limb(a,b,r1,r2){let d=b.clone().sub(a),m=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),7),skin);m.position.copy(a.clone().add(b).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;echo.add(m);return m}
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,2.1,5,8),skin);torso.position.y=3.1;torso.scale.set(.7,1.1,.6);echo.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.45,12,10),skin);head.position.set(0,4.65,0);head.scale.set(.8,1.2,.75);echo.add(head);
+const eyeMat=new THREE.MeshBasicMaterial({color:0xff5b5f});for(let x of [-.19,.19]){let e=new THREE.Mesh(new THREE.SphereGeometry(.07,8,8),eyeMat);e.position.set(x,4.68,.34);echo.add(e)}
+limb(new THREE.Vector3(-.35,3.7,0),new THREE.Vector3(-.9,2.5,.1),.19,.13);limb(new THREE.Vector3(-.9,2.5,.1),new THREE.Vector3(-1.1,.4,.2),.13,.08);
+limb(new THREE.Vector3(.35,3.7,0),new THREE.Vector3(.95,2.4,.15),.19,.13);limb(new THREE.Vector3(.95,2.4,.15),new THREE.Vector3(1.05,.4,.2),.13,.08);
+limb(new THREE.Vector3(-.25,2.1,0),new THREE.Vector3(-.4,1.1,-.3),.24,.14);limb(new THREE.Vector3(-.4,1.1,-.3),new THREE.Vector3(-.3,.1,-.5),.14,.1);
+limb(new THREE.Vector3(.25,2.1,0),new THREE.Vector3(.45,1.1,-.3),.24,.14);limb(new THREE.Vector3(.45,1.1,-.3),new THREE.Vector3(.6,.1,-.5),.14,.1);for(let side of [-1,1]){for(let j=0;j<4;j++){let rib=new THREE.Mesh(new THREE.ConeGeometry(.12,.75,5),skin);rib.position.set(side*(.35+j*.04),3.25-j*.32,.25);rib.rotation.z=side*-.9;rib.rotation.x=.35;echo.add(rib)}let spike=new THREE.Mesh(new THREE.ConeGeometry(.18,.85,5),skin);spike.position.set(side*.55,4.0,-.05);spike.rotation.z=side*.65;echo.add(spike)}const jaw=new THREE.Mesh(new THREE.ConeGeometry(.22,.55,5),skin);jaw.position.set(0,4.25,.35);jaw.rotation.x=Math.PI/2;echo.add(jaw);
+const tail=new THREE.Mesh(new THREE.CatmullRomCurve3([new THREE.Vector3(0,1.7,-.1),new THREE.Vector3(0,1,-1),new THREE.Vector3(.1,.5,-2.1),new THREE.Vector3(.3,.2,-3.2)]).getPoints(20).length?new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0,1.7,-.1),new THREE.Vector3(0,1,-1),new THREE.Vector3(.1,.5,-2.1),new THREE.Vector3(.3,.2,-3.2)]),20,.11,6,false):new THREE.BoxGeometry(),skin);echo.add(tail);
+const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.28,1),new THREE.MeshBasicMaterial({color:0x8ff5e7}));core.position.set(0,2.5,0);core.visible=false;echo.add(core);
+let player=new THREE.Vector3(0,0,0),yaw=0,pitch=0,velY=0,onGround=true,health=100,noise=0,alert=0,stun=0,coreCount=0,game=false,found=false,dead=false;
+const keys={};let mobileMove={x:0,y:0},mobileRun=false;let lastPulse=0;
+const msg=document.getElementById('message'),prompt=document.getElementById('prompt');
+function message(t){msg.textContent=t;msg.style.opacity=1;clearTimeout(message.timer);message.timer=setTimeout(()=>msg.style.opacity=0,2500)}
+function emitSound(amount){noise=Math.max(noise,amount);alert=Math.max(alert,amount*.9)}
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='ShiftLeft')mobileRun=true;if(e.code==='KeyE'&&game){if(player.distanceTo(station.position)<9&&!found){found=true;coreCount++;document.getElementById('objective').textContent='OBJECTIVE: FIND THE ROOT KINGDOM';message('FIELD STATION FOUND // CORE SIGNAL DETECTED')}else if(coreCount>0&&player.distanceTo(echo.position)<5){message('ECHO CORE HARVESTED');coreCount++;echo.visible=false;document.getElementById('cores').textContent=coreCount}}});
+document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ShiftLeft')mobileRun=false});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch-=e.movementY*.0022;pitch=Math.max(-1.3,Math.min(1.3,pitch))}});let lookTouch=null;renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length===1)lookTouch={x:e.touches[0].clientX,y:e.touches[0].clientY}},{passive:true});renderer.domElement.addEventListener('touchmove',e=>{if(lookTouch&&e.touches.length===1){let t=e.touches[0];yaw-=(t.clientX-lookTouch.x)*.004;pitch-=(t.clientY-lookTouch.y)*.004;pitch=Math.max(-1.3,Math.min(1.3,pitch));lookTouch={x:t.clientX,y:t.clientY}}},{passive:true});renderer.domElement.addEventListener('touchend',()=>lookTouch=null);
+renderer.domElement.addEventListener('click',()=>{if(game&&!('ontouchstart'in window))renderer.domElement.requestPointerLock()});
+document.addEventListener('mousedown',e=>{if(e.button===0&&game){emitSound(.8);if(echo.visible&&player.distanceTo(echo.position)<13){stun=3;message('TAIL STRIKE // ECHO DISORIENTED');core.visible=true}}});
+document.getElementById('storyBtn').onclick=()=>document.getElementById('storyPanel').style.display='block';document.getElementById('closeStory').onclick=()=>document.getElementById('storyPanel').style.display='none';\nconst beginButton=document.getElementById('begin');beginButton.addEventListener('click',()=>{game=true;document.getElementById('start').style.display='none';message('RADIO: ...can anyone hear me?');emitSound(.35);if(!('ontouchstart'in window))renderer.domElement.requestPointerLock();});
+document.getElementById('pulse').onclick=()=>{if(game){emitSound(.6);let p=new THREE.PointLight(0x9de8e7,8,28);p.position.copy(player).add(new THREE.Vector3(0,1,0));scene.add(p);setTimeout(()=>scene.remove(p),450);message('ECHO PULSE // SIGNAL REVEALED')}};
+document.getElementById('run').ontouchstart=()=>mobileRun=true;document.getElementById('run').ontouchend=()=>mobileRun=false;
+const pad=document.getElementById('pad'),knob=document.getElementById('knob');pad.addEventListener('touchmove',e=>{let r=pad.getBoundingClientRect(),t=e.touches[0],x=t.clientX-r.left-r.width/2,y=t.clientY-r.top-r.height/2;let l=Math.hypot(x,y),s=Math.min(1,l/38);mobileMove={x:x/(l||1)*s,y:y/(l||1)*s};knob.style.transform=`translate(${mobileMove.x*35}px,${mobileMove.y*35}px)`;e.preventDefault()},{passive:false});pad.addEventListener('touchend',()=>{mobileMove={x:0,y:0};knob.style.transform=''});
+function update(dt,t){if(!game)return;
+let f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-mobileMove.y,side=(keys.KeyD?1:0)-(keys.KeyA?1:0)+mobileMove.x;let running=keys.ShiftLeft||mobileRun;let speed=running?7.1:3.6;let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let move=forward.multiplyScalar(f).add(right.multiplyScalar(side));if(move.length()>1)move.normalize();player.addScaledVector(move,speed*dt);player.x=Math.max(-105,Math.min(105,player.x));player.z=Math.max(-105,Math.min(105,player.z));if(move.length()>0){noise=Math.max(noise,running?.72:.18);if(running)alert=Math.max(alert,.5)}else noise=Math.max(0,noise-dt*.8);
+if(keys.Space&&onGround){velY=5.5;onGround=false;emitSound(.65)}velY-=14*dt;player.y+=velY*dt;if(player.y<0){player.y=0;velY=0;onGround=true}
+camera.position.set(player.x,1.7+player.y,player.z);camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);
+alert=Math.max(0,alert-dt*.11);if(echo.visible&&stun<=0){let dist=echo.position.distanceTo(player);if(alert>.12&&dist<100){let target=player.clone();target.y=0;let dir=target.sub(echo.position).normalize();echo.position.addScaledVector(dir,(alert>.65?12:5.2)*dt);echo.lookAt(player.x,3,player.z);if(dist<2.4){health-=22*dt;message('THE ECHO FOUND YOU');if(health<=0){health=0;dead=true;game=false;document.getElementById('start').style.display='grid';document.querySelector('.desc').textContent='The forest remembers your sound. Try again, move quietly, and use the pulse to read the dark.';document.getElementById('begin').textContent='RETURN TO BLACKVEIL'}}}else if(stun>0){stun-=dt;echo.position.add(new THREE.Vector3(Math.sin(t*4)*.02,0,Math.cos(t*3)*.02));if(stun<=0)message('THE ECHO IS LISTENING AGAIN')}
+echo.position.y=Math.sin(t*2)*.08;core.visible=stun>0;
+sporeGeo.attributes.position.needsUpdate=true;for(let i=0;i<sporeCount;i++){sporePos[i*3]+=sporeVel[i];sporePos[i*3+1]+=.002;if(sporePos[i*3]>50)sporePos[i*3]=-50}
+document.getElementById('health').style.width=health+'%';document.getElementById('hp').textContent=Math.round(health);document.querySelector('#noiseBar i').style.width=(noise*100)+'%';document.getElementById('noiseText').textContent=noise>.6?'LOUD — HUNT RISK':noise>.25?'AUDIBLE':'QUIET';
+document.getElementById('prompt').style.opacity=player.distanceTo(station.position)<9&&!found?1:0;
+document.getElementById('zone').textContent=alert>.5?'ECHO SIGNATURE ACTIVE · DO NOT RUN':'SIGNAL LOST · UNKNOWN TERRITORY';
+}
+let clock=new THREE.Clock();function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;update(dt,t);composer.render()}loop();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);gtao.setSize(innerWidth,innerHeight);bloom.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
